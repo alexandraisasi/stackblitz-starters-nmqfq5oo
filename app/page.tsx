@@ -2,14 +2,19 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import {
+  Zap, ShoppingCart, DollarSign, Package, ClipboardList,
+  Wrench, Users, Wallet, Landmark, BarChart3, Folder, Printer,
+  TrendingUp, CheckCircle2, CreditCard, Smartphone
+} from 'lucide-react'
+
 const supabase = createClient('https://dwfxvrmujekklftafhjo.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3Znh2cm11amVra2xmdGFmaGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzOTM4MjYsImV4cCI6MjA5OTk2OTgyNn0.4jWlQdnS51Bz4ZbB27abgkhOFE3fCjBpSvjgZ9c0SAE')
 
 const CATEGORIAS_GASTOS = ['General','Alquiler','Servicios','Insumos','Transporte','Repuestos','Salarios','Otros']
-const EMPLEADOS = ['Nery','Alexandra']
+const EMPLEADOS = ['Nery']
 const CONTACTO = { tel:'0972 963 750', instagram:'nerycell_', facebook:'NeryCell', tiktok:'nerycell3' }
 
 export default function Home() {
-  const [modoOscuro, setModoOscuro] = useState(true)
   const [seccion, setSeccion] = useState('dashboard')
   const [productos, setProductos] = useState<any[]>([])
   const [ventas, setVentas] = useState<any[]>([])
@@ -19,6 +24,20 @@ export default function Home() {
   const [gastos, setGastos] = useState<any[]>([])
   const [cajaRegistros, setCajaRegistros] = useState<any[]>([])
   const [pagosCuotas, setPagosCuotas] = useState<any[]>([])
+  const [configTicket, setConfigTicket] = useState<any>({
+    id: 1,
+    encabezado: 'NERY CELL',
+    subtitulo: 'Tecnología · Accesorios · Reparaciones',
+    direccion: 'Quiindy, Paraguarí',
+    telefono: '0972 963 750',
+    instagram: 'nerycell_',
+    frase_agradecimiento: '¡Gracias por su compra!',
+    terminos_venta: 'Cambios hasta 48 hs con comprobante y empaque intacto.',
+    terminos_servicio: 'Garantía solo sobre el trabajo realizado. Retiro en 30 días.',
+    frase_temporada: '',
+    temporada_activa: false,
+  })
+  const [guardandoTicket, setGuardandoTicket] = useState(false)  
   const [showModal, setShowModal] = useState(false)
   const [tipoModal, setTipoModal] = useState('')
   const [busqueda, setBusqueda] = useState('')
@@ -53,27 +72,51 @@ const [montado, setMontado] = useState(false)
   const manualCantRef = useRef<any>(null)
 
   const [formProducto, setFormProducto] = useState({ nombre:'', precio_compra:'', precio_venta:'', stock_actual:'', imei:'', categoria:'General', foto_url:'' })
-  const [formReparacion, setFormReparacion] = useState({ cliente_nombre:'', cliente_telefono:'', cliente_direccion:'', modelo_celular:'', problema_reportado:'', tecnico:'Marcos', costo_estimado:'', garantia:'Sin garantía', observaciones:'' })
+  const [formReparacion, setFormReparacion] = useState({ cliente_nombre:'', cliente_telefono:'', cliente_direccion:'', modelo_celular:'', problema_reportado:'', tecnico:'Nery', costo_estimado:'', garantia:'Sin garantía', observaciones:'' })
   const [formCliente, setFormCliente] = useState({ nombre:'', apellido:'', telefono:'', whatsapp:'', ciudad:'Quiindy' })
   const [formGasto, setFormGasto] = useState({ descripcion:'', categoria:'General', tipo:'Gasto', monto:'', fecha: new Date().toISOString().split('T')[0] })
   const [formPago, setFormPago] = useState({ monto:'', empleado:'Nery', observaciones:'' })
   const [formCaja, setFormCaja] = useState({ tipo:'apertura', empleado:'Nery', monto_inicial:'', observaciones:'' })
   const [formEditDeuda, setFormEditDeuda] = useState({ cliente_nombre:'', nombre_producto:'', saldo_pendiente:'', estado_pago:'Pendiente' })
 
-  const c = modoOscuro ? {
-    bg:'#0A0F1E', sidebar:'#111827', card:'#141d30', card2:'#1e2a42',
-    border:'rgba(255,255,255,0.07)', text:'#E8EEFF', muted:'#7A8BAA',
-    input:'rgba(255,255,255,0.05)', inputBorder:'rgba(255,255,255,0.1)',
-    topbar:'#111827', overlay:'rgba(0,0,0,0.75)', modal:'#111827',
-  } : {
-    bg:'#F0F4FF', sidebar:'#fff', card:'#fff', card2:'#F8FAFF',
-    border:'rgba(0,0,0,0.08)', text:'#111827', muted:'#6B7280',
-    input:'rgba(0,0,0,0.04)', inputBorder:'rgba(0,0,0,0.1)',
-    topbar:'#fff', overlay:'rgba(0,0,0,0.5)', modal:'#fff',
+  const c = {
+    bg:'#EEF5FF',
+    glass:'rgba(255,255,255,0.72)',
+    sidebar:'rgba(255,255,255,0.72)',
+    card:'#FFFFFF',
+    card2:'#F5F9FF',
+    border:'rgba(0,102,255,0.14)',
+    text:'#0F172A',
+    muted:'#5B6B82',
+    input:'#FFFFFF',
+    inputBorder:'rgba(0,102,255,0.22)',
+    topbar:'rgba(255,255,255,0.78)',
+    overlay:'rgba(15,23,42,0.45)',
+    modal:'rgba(255,255,255,0.88)',
+    primary:'#0066FF',
+    accent:'#FFFD00',
   }
+
+  const aperturaAutoRef = useRef(false)
 
   useEffect(() => { cargarTodo() }, [])
 
+  useEffect(() => {
+    if (!montado || aperturaAutoRef.current) return
+    if (cajaRegistros.length === 0 && ventas.length === 0 && productos.length === 0) return
+    const tieneAperturaHoy = cajaRegistros.some((cj: any) => cj.tipo === 'apertura' && new Date(cj.created_at) >= hoy)
+    const tieneCierreHoy = cajaRegistros.some((cj: any) => cj.tipo === 'cierre' && new Date(cj.created_at) >= hoy)
+    if (!tieneAperturaHoy && !tieneCierreHoy) {
+      aperturaAutoRef.current = true
+      supabase.from('caja').insert({
+        tipo: 'apertura',
+        empleado: 'Nery',
+        monto_inicial: 0,
+        observaciones: 'Apertura automática',
+        fecha: new Date().toISOString().split('T')[0],
+      }).then(() => cargarTodo())
+    }
+  }, [montado, cajaRegistros, ventas, productos])
     // Reloj en tiempo real (solo en el navegador)
     useEffect(() => {
       setMontado(true)
@@ -83,7 +126,7 @@ const [montado, setMontado] = useState(false)
     }, [])
 
   async function cargarTodo() {
-    const [{ data: v }, { data: r }, { data: p }, { data: cl }, { data: cat }, { data: g }, { data: caja }, { data: pagos }] = await Promise.all([
+    const [{ data: v }, { data: r }, { data: p }, { data: cl }, { data: cat }, { data: g }, { data: caja }, { data: pagos }, { data: cfgTicket }] = await Promise.all([
       supabase.from('ventas').select('*').order('created_at', { ascending: false }),
       supabase.from('reparaciones').select('*').order('fecha_ingreso', { ascending: false }),
       supabase.from('productos').select('*').eq('activo', true).order('nombre'),
@@ -92,6 +135,7 @@ const [montado, setMontado] = useState(false)
       supabase.from('gastos').select('*').order('fecha', { ascending: false }),
       supabase.from('caja').select('*').order('created_at', { ascending: false }),
       supabase.from('pagos_cuotas').select('*').order('created_at', { ascending: false }),
+      supabase.from('config_ticket').select('*').eq('id', 1).maybeSingle(),
     ])
     setVentas(v || [])
     setReparaciones(r || [])
@@ -101,6 +145,7 @@ const [montado, setMontado] = useState(false)
     setGastos(g || [])
     setCajaRegistros(caja || [])
     setPagosCuotas(pagos || [])
+    if (cfgTicket) setConfigTicket((prev: any) => ({ ...prev, ...cfgTicket }))
   }
 
   // ── CARRITO ─────────────────────────────────────────────
@@ -312,6 +357,28 @@ const [montado, setMontado] = useState(false)
     await supabase.from('reparaciones').update({ estado }).eq('id', id); cargarTodo()
   }
 
+  async function guardarConfigTicket() {
+    setGuardandoTicket(true)
+    const { error } = await supabase.from('config_ticket').upsert({
+      id: 1,
+      encabezado: configTicket.encabezado,
+      subtitulo: configTicket.subtitulo,
+      direccion: configTicket.direccion,
+      telefono: configTicket.telefono,
+      instagram: configTicket.instagram,
+      frase_agradecimiento: configTicket.frase_agradecimiento,
+      terminos_venta: configTicket.terminos_venta,
+      terminos_servicio: configTicket.terminos_servicio,
+      frase_temporada: configTicket.frase_temporada,
+      temporada_activa: Boolean(configTicket.temporada_activa),
+      updated_at: new Date().toISOString(),
+    })
+    setGuardandoTicket(false)
+    if (error) { alert('Error al guardar plantilla: ' + error.message); return }
+    alert('Plantilla de ticket guardada en Supabase')
+    cargarTodo()
+  }
+
   function handleFoto(e: any) {
     const file = e.target.files[0]; if (!file) return
     const reader = new FileReader()
@@ -391,17 +458,6 @@ const [montado, setMontado] = useState(false)
   const transferenciaBalance = ventasBalance.filter((v: any) => v.metodo_pago==='Transferencia').reduce((s: number, v: any) => s+(v.total||0), 0)
   const cuotasBalance = ventasBalance.filter((v: any) => v.metodo_pago==='Cuotas').reduce((s: number, v: any) => s+(v.total||0), 0)
 
-  // Más vendidos: cuenta apariciones por nombre de producto en ventas + reparaciones entregadas
-  const conteoMes: any = {}
-  ventasMes.forEach((v: any) => {
-    const key = v.nombre_producto || 'Sin nombre'
-    conteoMes[key] = (conteoMes[key] || 0) + (v.cantidad || 1)
-  })
-  repsEntregadasMes.forEach((r: any) => {
-    const key = `Reparación: ${r.modelo_celular}`
-    conteoMes[key] = (conteoMes[key] || 0) + 1
-  })
-  const masVendidos = Object.entries(conteoMes).sort((a: any, b: any) => b[1]-a[1]).slice(0,5)
 
   const listaCategorias = ['Todas', ...categorias.map((cat: any) => cat.nombre)]
   const productosFiltradosVenta = productos.filter(p => {
@@ -426,25 +482,49 @@ const [montado, setMontado] = useState(false)
   const carritoVuelto = calcularVuelto()
 
   const s = {
-    app: { display:'flex', height:'100vh', overflow:'hidden', background:c.bg, fontFamily:'sans-serif', transition:'background .2s' },
-    sidebar: { width:210, minWidth:210, height:'100vh', background:c.sidebar, borderRight:`1px solid ${c.border}`, display:'flex', flexDirection:'column' as const, flexShrink:0 },
+    app: {
+      display:'flex', height:'100vh', overflow:'hidden',
+      background:'radial-gradient(circle at 82% 14%, rgba(0,102,255,0.22) 0%, rgba(0,102,255,0) 44%), radial-gradient(circle at 18% 88%, rgba(91,196,245,0.24) 0%, rgba(91,196,245,0) 48%), linear-gradient(160deg,#F7FAFF 0%,#EAF2FF 55%,#DCE9FF 100%)',
+      fontFamily:'var(--font-inter),sans-serif', color:c.text,
+    },
+    sidebar: {
+      width:228, minWidth:228, height:'100vh',
+      background:'rgba(255,255,255,0.62)', backdropFilter:'blur(24px) saturate(160%)', WebkitBackdropFilter:'blur(24px) saturate(160%)',
+      borderRight:'1px solid rgba(255,255,255,0.85)', boxShadow:'12px 0 36px rgba(0,102,255,0.06)',
+      display:'flex', flexDirection:'column' as const, flexShrink:0,
+    },
     main: { flex:1, display:'flex', flexDirection:'column' as const, minWidth:0, height:'100vh', overflow:'hidden' },
-    topbar: { height:56, minHeight:56, background:c.topbar, borderBottom:`1px solid ${c.border}`, display:'flex', alignItems:'center', padding:'0 24px', gap:12, flexShrink:0 },
-    content: { flex:1, padding:'20px 24px', overflowY:'auto' as const },
-    card: { background:c.card, border:`1px solid ${c.border}`, borderRadius:16, padding:18, marginBottom:14 },
+    topbar: {
+      height:60, minHeight:60,
+      background:'rgba(255,255,255,0.58)', backdropFilter:'blur(20px) saturate(150%)', WebkitBackdropFilter:'blur(20px) saturate(150%)',
+      borderBottom:'1px solid rgba(255,255,255,0.8)',
+      display:'flex', alignItems:'center', padding:'0 24px', gap:12, flexShrink:0,
+    },
+    content: { flex:1, padding:'22px 26px', overflowY:'auto' as const, transition:'opacity .2s ease' },
+    card: {
+      background:'rgba(255,255,255,0.72)', backdropFilter:'blur(20px) saturate(150%)', WebkitBackdropFilter:'blur(20px) saturate(150%)',
+      border:'1px solid rgba(255,255,255,0.9)', boxShadow:'0 10px 30px rgba(15,23,42,0.05), inset 0 1px 0 rgba(255,255,255,0.95)',
+      borderRadius:20, padding:20, marginBottom:16, transition:'all .18s ease',
+    },
+    statCard: {
+      background:'linear-gradient(155deg,rgba(255,255,255,0.84) 0%,rgba(235,244,255,0.56) 100%)',
+      backdropFilter:'blur(22px) saturate(165%)', WebkitBackdropFilter:'blur(22px) saturate(165%)',
+      border:'1px solid rgba(255,255,255,0.92)', boxShadow:'0 14px 34px rgba(0,102,255,0.08), inset 0 1px 0 rgba(255,255,255,1)',
+      borderRadius:20, padding:20, marginBottom:0, transition:'transform .18s ease, box-shadow .18s ease',
+    },
     grid4: { display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:16 },
     grid2: { display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:14 },
-    input: { width:'100%', background:c.input, border:`1px solid ${c.inputBorder}`, borderRadius:10, padding:'9px 12px', color:c.text, fontSize:13, fontFamily:'sans-serif', outline:'none', marginBottom:10, boxSizing:'border-box' as const },
-    btnYellow: { background:'#FFD600', color:'#0D0D0D', border:'none', borderRadius:50, padding:'8px 18px', fontSize:13, fontWeight:600 as const, cursor:'pointer' },
-    btnRed: { background:'rgba(255,75,110,0.15)', color:'#FF4B6E', border:'1px solid rgba(255,75,110,0.3)', borderRadius:50, padding:'5px 10px', fontSize:11, cursor:'pointer' },
-    btnBlue: { background:'rgba(26,58,255,0.1)', color:'#6B8AFF', border:'1px solid rgba(26,58,255,0.3)', borderRadius:50, padding:'5px 10px', fontSize:11, cursor:'pointer' },
-    btnGreen: { background:'rgba(0,217,126,0.15)', color:'#00D97E', border:'1px solid rgba(0,217,126,0.3)', borderRadius:50, padding:'5px 10px', fontSize:11, cursor:'pointer' },
-    btnGray: { background:'rgba(255,255,255,0.06)', color:'#7A8BAA', border:'1px solid rgba(255,255,255,0.1)', borderRadius:50, padding:'5px 10px', fontSize:11, cursor:'pointer' },
+    input: { width:'100%', background:c.input, border:`1px solid ${c.inputBorder}`, borderRadius:10, padding:'9px 12px', color:c.text, fontSize:13, fontFamily:'var(--font-inter),sans-serif', outline:'none', marginBottom:10, boxSizing:'border-box' as const },
+    btnYellow: { background:'#FFFD00', color:'#0F172A', border:'1px solid rgba(15,23,42,0.12)', borderRadius:50, padding:'8px 18px', fontSize:13, fontWeight:700 as const, cursor:'pointer', display:'inline-flex', alignItems:'center', gap:6, transition:'all .18s ease' },
+    btnRed: { background:'rgba(239,68,68,0.1)', color:'#DC2626', border:'1px solid rgba(239,68,68,0.25)', borderRadius:50, padding:'5px 10px', fontSize:11, cursor:'pointer', display:'inline-flex', alignItems:'center', gap:4, transition:'all .18s ease' },
+    btnBlue: { background:'rgba(0,102,255,0.08)', color:'#0066FF', border:'1px solid rgba(0,102,255,0.25)', borderRadius:50, padding:'5px 10px', fontSize:11, cursor:'pointer', display:'inline-flex', alignItems:'center', gap:4, transition:'all .18s ease' },
+    btnGreen: { background:'rgba(16,185,129,0.12)', color:'#059669', border:'1px solid rgba(16,185,129,0.28)', borderRadius:50, padding:'5px 10px', fontSize:11, cursor:'pointer', display:'inline-flex', alignItems:'center', gap:4, transition:'all .18s ease' },
+    btnGray: { background:'rgba(15,23,42,0.05)', color:c.muted, border:`1px solid ${c.border}`, borderRadius:50, padding:'5px 10px', fontSize:11, cursor:'pointer', display:'inline-flex', alignItems:'center', gap:4, transition:'all .18s ease' },
     table: { width:'100%', borderCollapse:'collapse' as const },
     th: { textAlign:'left' as const, fontSize:11, color:c.muted, textTransform:'uppercase' as const, letterSpacing:'.6px', padding:'8px 10px', borderBottom:`1px solid ${c.border}` },
     td: { padding:'10px', fontSize:13, color:c.text, borderBottom:`1px solid ${c.border}` },
-    overlay: { position:'fixed' as const, inset:0, background:c.overlay, display:'flex', alignItems:'center', justifyContent:'center', zIndex:100, padding:20 },
-    modal: { background:c.modal, border:`1px solid ${c.border}`, borderRadius:20, padding:24, width:'100%', maxWidth:460, maxHeight:'90vh', overflowY:'auto' as const },
+    overlay: { position:'fixed' as const, inset:0, background:c.overlay, backdropFilter:'blur(4px)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:100, padding:20, transition:'opacity .2s ease' },
+    modal: { background:c.modal, backdropFilter:'blur(18px)', WebkitBackdropFilter:'blur(18px)', border:`1px solid ${c.border}`, borderRadius:20, padding:24, width:'100%', maxWidth:460, maxHeight:'90vh', overflowY:'auto' as const, boxShadow:'0 20px 50px rgba(0,102,255,0.12)' },
   }
 
   const printStyle = `
@@ -453,27 +533,34 @@ const [montado, setMontado] = useState(false)
       .print-area, .print-area * { visibility: visible !important; }
       .print-area { position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; z-index: 9999 !important; background: white !important; }
       .no-print { display: none !important; }
-      @page { margin: 4mm; size: 80mm auto; }
+      @page { margin: 2mm; size: 58mm auto; }
     }
   `
 
-  function NavItem({ id, label, emoji, badge, badgeColor='red' }: any) {
+  function NavItem({ id, label, icon: Icon, badge, badgeColor='blue' }: any) {
     const active = seccion===id
     return (
       <div onClick={() => { setSeccion(id); setBusqueda(''); setCategoriaFiltro('Todas') }}
-        style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 10px', borderRadius:10, cursor:'pointer', color:active?'#6B8AFF':c.muted, background:active?'rgba(26,58,255,0.15)':'transparent', fontSize:13, fontWeight:active?500:400, marginBottom:2 }}>
-        <span>{emoji}</span><span style={{ flex:1 }}>{label}</span>
-        {badge > 0 && <span style={{ background:badgeColor==='yellow'?'#FFD600':'#FF4B6E', color:badgeColor==='yellow'?'#000':'#fff', fontSize:10, fontWeight:700, padding:'1px 7px', borderRadius:50 }}>{badge}</span>}
+        style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:10, cursor:'pointer', color:active?'#FFFFFF':c.muted, background:active?'#0066FF':'transparent', fontSize:13, fontWeight:active?600:500, marginBottom:3, transition:'all .18s ease' }}>
+        <Icon size={16} strokeWidth={1.9} />
+        <span style={{ flex:1 }}>{label}</span>
+        {badge > 0 && (
+          <span style={{ background:badgeColor==='yellow'?'#FFFD00':'#EF4444', color:badgeColor==='yellow'?'#0F172A':'#fff', fontSize:10, fontWeight:700, padding:'1px 7px', borderRadius:50 }}>
+            {badge}
+          </span>
+        )}
       </div>
     )
   }
 
-  function StatCard({ label, value, color, emoji, sub=null }: any) {
+  function StatCard({ label, value, color, icon: Icon, sub=null }: any) {
     return (
-      <div style={{ ...s.card, marginBottom:0 }}>
-        <div style={{ fontSize:20, marginBottom:8 }}>{emoji}</div>
-        <div style={{ fontSize:11, color:c.muted, textTransform:'uppercase', letterSpacing:'.6px', marginBottom:4 }}>{label}</div>
-        <div style={{ fontSize:20, fontWeight:700, color }}>{value}</div>
+      <div style={s.statCard}>
+        <div style={{ width:34, height:34, borderRadius:10, background:'rgba(0,102,255,0.1)', color:'#0066FF', display:'flex', alignItems:'center', justifyContent:'center', marginBottom:10 }}>
+          <Icon size={18} strokeWidth={1.9} />
+        </div>
+        <div style={{ fontSize:11, color:c.muted, textTransform:'uppercase', letterSpacing:'.6px', marginBottom:4, fontWeight:600 }}>{label}</div>
+        <div style={{ fontSize:20, fontWeight:700, color, fontFamily:'var(--font-sora),sans-serif' }}>{value}</div>
         {sub && <div style={{ fontSize:11, color:c.muted, marginTop:4 }}>{sub}</div>}
       </div>
     )
@@ -634,35 +721,7 @@ const [montado, setMontado] = useState(false)
     <div style={s.app}>
       <style>{printStyle}</style>
 
-      {/* ALERTA CAJA NO ABIERTA */}
-      {estadoCaja !== 'abierta' && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.85)', zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}>
-          <div style={{ background:c.modal, border:`1px solid ${c.border}`, borderRadius:20, padding:32, maxWidth:400, width:'100%', textAlign:'center' }}>
-            <div style={{ fontSize:48, marginBottom:16 }}>{estadoCaja==='cerrada'?'🔴':'🟡'}</div>
-            <div style={{ fontSize:20, fontWeight:700, color:c.text, marginBottom:8 }}>
-              {estadoCaja==='cerrada' ? 'La caja está cerrada' : 'La caja no fue abierta hoy'}
-            </div>
-            <div style={{ fontSize:13, color:c.muted, marginBottom:24 }}>
-              Debés abrir la caja antes de usar el sistema.
-            </div>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:16 }}>
-              {EMPLEADOS.map(emp => (
-                <button key={emp} style={{ ...s.btnYellow, justifyContent:'center', padding:'12px' }}
-                  onClick={async () => {
-                    await supabase.from('caja').insert({ tipo:'apertura', empleado:emp, monto_inicial:0, fecha: new Date().toISOString().split('T')[0] })
-                    cargarTodo()
-                  }}>
-                  🟢 {emp} abre caja
-                </button>
-              ))}
-            </div>
-            <button style={{ ...s.btnGray, width:'100%', justifyContent:'center', padding:'10px' }}
-              onClick={() => { setTipoModal('caja'); setShowModal(true) }}>
-              Configurar apertura manual →
-            </button>
-          </div>
-        </div>
-      )}
+      {/* CAJA AUTOMÁTICA: sin pantalla bloqueante; se abre sola a nombre de Nery con monto 0 */}
 
       {/* SIDEBAR */}
       <aside style={s.sidebar}>
@@ -685,34 +744,30 @@ const [montado, setMontado] = useState(false)
           {cajeroActual && <div style={{ fontSize:11, color:'#00D97E', marginTop:2 }}>👤 Cajero: {cajeroActual}</div>}
         </div>
         <nav style={{ padding:'12px 10px', flex:1, overflowY:'auto' }}>
-          <NavItem id="dashboard" label="Dashboard" emoji="⚡" />
-          <NavItem id="ventas" label="Nueva venta" emoji="🛒" badge={carrito.length} badgeColor="yellow" />
-          <NavItem id="historial" label="Historial ventas" emoji="💰" />
-          <NavItem id="stock" label="Stock" emoji="📦" badge={stockBajo.length} />
-          <NavItem id="cuotas" label="Cuotas / Deudas" emoji="📋" badge={ventasConDeuda.length} badgeColor="yellow" />
-          <NavItem id="tecnico" label="Técnico" emoji="🔧" badge={repPendientes.length} />
-          <NavItem id="clientes" label="Clientes" emoji="👥" />
-          <NavItem id="gastos" label="Gastos / Inversiones" emoji="💸" />
-          <NavItem id="caja" label="Caja" emoji="🏦" />
-          <NavItem id="balance" label="Balance" emoji="📊" />
-          <NavItem id="categorias" label="Categorías" emoji="📁" />
+          <NavItem id="dashboard" label="Dashboard" icon={Zap} />
+          <NavItem id="ventas" label="Nueva venta" icon={ShoppingCart} badge={carrito.length} badgeColor="yellow" />
+          <NavItem id="historial" label="Historial ventas" icon={DollarSign} />
+          <NavItem id="stock" label="Stock" icon={Package} badge={stockBajo.length} />
+          <NavItem id="cuotas" label="Cuotas / Deudas" icon={ClipboardList} badge={ventasConDeuda.length} badgeColor="yellow" />
+          <NavItem id="tecnico" label="Técnico" icon={Wrench} badge={repPendientes.length} />
+          <NavItem id="clientes" label="Clientes" icon={Users} />
+          <NavItem id="gastos" label="Gastos / Inversiones" icon={Wallet} />
+          <NavItem id="caja" label="Caja" icon={Landmark} />
+          <NavItem id="balance" label="Balance" icon={BarChart3} />
+          <NavItem id="categorias" label="Categorías" icon={Folder} />
+          <NavItem id="plantilla" label="Plantilla de ticket" icon={Printer} />
         </nav>
-        <div style={{ padding:12, borderTop:`1px solid ${c.border}` }}>
-          <div onClick={() => setModoOscuro(!modoOscuro)} style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 10px', background:c.input, borderRadius:10, cursor:'pointer', marginBottom:8, border:`1px solid ${c.border}` }}>
-            <span>{modoOscuro?'☀️':'🌙'}</span><span style={{ fontSize:12, color:c.muted }}>{modoOscuro?'Modo claro':'Modo oscuro'}</span>
-          </div>
-        </div>
       </aside>
 
       {/* MAIN */}
       <div style={s.main}>
         <header style={s.topbar}>
-          <span style={{ fontWeight:700, fontSize:15, color:c.text }}>
-            {seccion==='dashboard'&&'⚡ Dashboard'}{seccion==='ventas'&&'🛒 Nueva venta'}
-            {seccion==='historial'&&'💰 Historial de ventas'}{seccion==='stock'&&'📦 Stock'}
-            {seccion==='cuotas'&&'📋 Cuotas y Deudas'}{seccion==='tecnico'&&'🔧 Servicio Técnico'}
-            {seccion==='clientes'&&'👥 Clientes'}{seccion==='gastos'&&'💸 Gastos e Inversiones'}
-            {seccion==='caja'&&'🏦 Caja'}{seccion==='balance'&&'📊 Balance'}{seccion==='categorias'&&'📁 Categorías'}
+        <span style={{ fontWeight:700, fontSize:16, letterSpacing:'-0.02em', color:c.text, fontFamily:'var(--font-sora),sans-serif' }}>
+            {seccion==='dashboard'&&'Dashboard'}{seccion==='ventas'&&'Nueva venta'}
+            {seccion==='historial'&&'Historial de ventas'}{seccion==='stock'&&'Stock'}
+            {seccion==='cuotas'&&'Cuotas y Deudas'}{seccion==='tecnico'&&'Servicio Técnico'}
+            {seccion==='clientes'&&'Clientes'}{seccion==='gastos'&&'Gastos e Inversiones'}
+            {seccion==='balance'&&'Balance'}{seccion==='categorias'&&'Categorías'}{seccion==='plantilla'&&'Plantilla de ticket'}
           </span>
           <div style={{ marginLeft:'auto', display:'flex', gap:10, alignItems:'center' }}>
             {seccion==='stock' && <>
@@ -722,7 +777,18 @@ const [montado, setMontado] = useState(false)
             {seccion==='tecnico' && <button style={s.btnYellow} onClick={() => { setTipoModal('reparacion'); setShowModal(true) }}>+ Registrar equipo</button>}
             {seccion==='clientes' && <button style={s.btnYellow} onClick={() => { setTipoModal('cliente'); setShowModal(true) }}>+ Agregar cliente</button>}
             {seccion==='gastos' && <button style={s.btnYellow} onClick={() => { setTipoModal('gasto'); setShowModal(true) }}>+ Registrar</button>}
-            {seccion==='caja' && <button style={s.btnYellow} onClick={() => { setTipoModal('caja'); setShowModal(true) }}>+ Abrir / Cerrar caja</button>}
+            {seccion==='caja' && (
+              <>
+                <button style={s.btnBlue} onClick={() => {
+                  setFormCaja({ tipo:'apertura', empleado:'Nery', monto_inicial: cajaAbierta ? String((cajaAbierta as any).monto_inicial || 0) : '0', observaciones:'Corrección de monto inicial' })
+                  setTipoModal('caja')
+                  setShowModal(true)
+                }}>
+                  Corregir monto inicial
+                </button>
+                <button style={s.btnYellow} onClick={() => { setTipoModal('caja'); setShowModal(true) }}>+ Abrir / Cerrar caja</button>
+              </>
+            )}
             {seccion==='balance' && <button style={s.btnYellow} onClick={() => window.print()}>🖨 Imprimir balance</button>}
           </div>
         </header>
@@ -733,10 +799,10 @@ const [montado, setMontado] = useState(false)
           {seccion==='dashboard' && (
             <div>
               <div style={s.grid4}>
-                <StatCard label="Caja del día" value={formatGs(balanceHoy)} color="#00D97E" emoji="💵" sub={totalGastosHoy>0?`-${formatGs(totalGastosHoy)} gastos`:undefined} />
-                <StatCard label={`Ingresos ${mesActual}`} value={formatGs(balanceMes)} color="#5BC4F5" emoji="📆" />
-                <StatCard label="Gastos operativos" value={formatGs(totalGastosMes)} color="#FF4B6E" emoji="💸" />
-                <StatCard label="Ganancia neta" value={formatGs(gananciaNeta)} color={gananciaNeta>=0?'#00D97E':'#FF4B6E'} emoji="💎" sub={gananciaNeta>=0?'✅ Positivo':'⚠️ Negativo'} />
+              <StatCard label="Caja del día" value={formatGs(balanceHoy)} color="#00D97E" icon={DollarSign} sub={totalGastosHoy>0?`-${formatGs(totalGastosHoy)} gastos`:undefined} />
+                <StatCard label={`Ingresos ${mesActual}`} value={formatGs(balanceMes)} color="#0066FF" icon={TrendingUp} />
+                <StatCard label="Gastos operativos" value={formatGs(totalGastosMes)} color="#EF4444" icon={Wallet} />
+                <StatCard label="Ganancia neta" value={formatGs(gananciaNeta)} color={gananciaNeta>=0?'#059669':'#EF4444'} icon={CheckCircle2} sub={gananciaNeta>=0?'Positivo':'Negativo'} />
               </div>
               {totalInversionesMes > 0 && (
                 <div style={{ background:'rgba(255,214,0,0.07)', border:'1px solid rgba(255,214,0,0.2)', borderRadius:12, padding:'10px 14px', marginBottom:14, display:'flex', justifyContent:'space-between' }}>
@@ -746,67 +812,54 @@ const [montado, setMontado] = useState(false)
               )}
               <div style={s.grid2}>
                 <div style={s.card}>
-                  <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:4 }}>💰 Ingresos de hoy</div>
+                  <div style={{ fontSize:13, fontWeight:700, color:c.text, marginBottom:4, fontFamily:'var(--font-sora),sans-serif' }}>Ingresos de hoy</div>
                   <div style={{ fontSize:11, color:c.muted, marginBottom:8 }}>
                     {ventasHoy.length} ventas · {repsEntregadasHoy.length} reparaciones
-                    {totalGastosHoy > 0 && <span style={{ color:'#FF4B6E' }}> · -{formatGs(totalGastosHoy)} gastos</span>}
+                    {totalGastosHoy > 0 && <span style={{ color:'#DC2626' }}> · -{formatGs(totalGastosHoy)} gastos</span>}
                   </div>
-                  <div style={{ display:'flex', justifyContent:'space-between', fontSize:15, fontWeight:700, color:'#00D97E', marginBottom:10, borderBottom:`1px solid ${c.border}`, paddingBottom:8 }}>
+                  <div style={{ display:'flex', justifyContent:'space-between', fontSize:15, fontWeight:700, color:'#059669', marginBottom:10, borderBottom:`1px solid ${c.border}`, paddingBottom:8 }}>
                     <span>Caja neta del día</span><span>{formatGs(balanceHoy)}</span>
                   </div>
                   {ventasHoy.length===0 && repsEntregadasHoy.length===0 && <p style={{ color:c.muted, fontSize:12 }}>Sin ingresos hoy todavía</p>}
                   {ventasHoy.map((v: any) => (
                     <div key={v.id} style={{ display:'flex', justifyContent:'space-between', padding:'5px 0', borderBottom:`1px solid ${c.border}`, fontSize:12 }}>
-                      <span style={{ color:c.text }}>🛍 {v.nombre_producto||v.cliente_nombre||'—'}</span>
-                      <span style={{ color:'#00D97E', fontWeight:600 }}>{formatGs((v.total||0)-(v.saldo_pendiente||0))}</span>
+                      <span style={{ color:c.text }}>{v.nombre_producto||v.cliente_nombre||'—'}</span>
+                      <span style={{ color:'#059669', fontWeight:600 }}>{formatGs((v.total||0)-(v.saldo_pendiente||0))}</span>
                     </div>
                   ))}
                   {repsEntregadasHoy.map((r: any) => (
                     <div key={r.id} style={{ display:'flex', justifyContent:'space-between', padding:'5px 0', borderBottom:`1px solid ${c.border}`, fontSize:12 }}>
-                      <span style={{ color:c.text }}>🔧 {r.modelo_celular} — {r.cliente_nombre}</span>
-                      <span style={{ color:'#00D97E', fontWeight:600 }}>{formatGs(r.costo_estimado||0)}</span>
+                      <span style={{ color:c.text }}>{r.modelo_celular} — {r.cliente_nombre}</span>
+                      <span style={{ color:'#059669', fontWeight:600 }}>{formatGs(r.costo_estimado||0)}</span>
                     </div>
                   ))}
                   {gastosHoy.filter(g => g.tipo!=='Inversión').map((g: any) => (
                     <div key={g.id} style={{ display:'flex', justifyContent:'space-between', padding:'5px 0', borderBottom:`1px solid ${c.border}`, fontSize:12 }}>
-                      <span style={{ color:'#FF4B6E' }}>💸 {g.descripcion}</span>
-                      <span style={{ color:'#FF4B6E', fontWeight:600 }}>-{formatGs(g.monto)}</span>
+                      <span style={{ color:'#DC2626' }}>{g.descripcion}</span>
+                      <span style={{ color:'#DC2626', fontWeight:600 }}>-{formatGs(g.monto)}</span>
                     </div>
                   ))}
                 </div>
                 <div style={s.card}>
-                  <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:4 }}>📆 Resumen {mesActual}</div>
-                  <div style={{ fontSize:28, fontWeight:700, color:gananciaNeta>=0?'#00D97E':'#FF4B6E', margin:'8px 0' }}>{formatGs(gananciaNeta)}</div>
-                  <div style={{ fontSize:12, color:c.muted, marginBottom:3 }}>📈 Ingresos: {formatGs(balanceMes)}</div>
-                  {ingresoRepsMes > 0 && <div style={{ fontSize:12, color:c.muted, marginBottom:3 }}>🔧 Reparaciones: {formatGs(ingresoRepsMes)}</div>}
-                  <div style={{ fontSize:12, color:'#FF4B6E', marginBottom:3 }}>📉 Gastos: {formatGs(totalGastosMes)}</div>
-                  {totalInversionesMes > 0 && <div style={{ fontSize:12, color:'#FFD600', marginBottom:3 }}>💼 Inversiones: {formatGs(totalInversionesMes)}</div>}
-                  <div style={{ fontSize:12, color:c.muted, marginBottom:12 }}>💵 Efectivo: {formatGs(efectivoMes)}</div>
+                  <div style={{ fontSize:13, fontWeight:700, color:c.text, marginBottom:4, fontFamily:'var(--font-sora),sans-serif' }}>Resumen {mesActual}</div>
+                  <div style={{ fontSize:28, fontWeight:700, color:gananciaNeta>=0?'#059669':'#DC2626', margin:'8px 0', fontFamily:'var(--font-sora),sans-serif' }}>{formatGs(gananciaNeta)}</div>
+                  <div style={{ fontSize:12, color:c.muted, marginBottom:3 }}>Ingresos: {formatGs(balanceMes)}</div>
+                  {ingresoRepsMes > 0 && <div style={{ fontSize:12, color:c.muted, marginBottom:3 }}>Reparaciones: {formatGs(ingresoRepsMes)}</div>}
+                  <div style={{ fontSize:12, color:'#DC2626', marginBottom:3 }}>Gastos: {formatGs(totalGastosMes)}</div>
+                  {totalInversionesMes > 0 && <div style={{ fontSize:12, color:'#0F172A', marginBottom:3 }}>Inversiones: {formatGs(totalInversionesMes)}</div>}
+                  <div style={{ fontSize:12, color:c.muted, marginBottom:12 }}>Efectivo: {formatGs(efectivoMes)}</div>
                   <button style={s.btnYellow} onClick={() => setSeccion('balance')}>Ver balance completo →</button>
                 </div>
               </div>
-              <div style={s.grid2}>
-                <div style={s.card}>
-                  <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:12 }}>🏆 Más vendidos / servicios del mes</div>
-                  {masVendidos.length===0 && <p style={{ color:c.muted, fontSize:12 }}>Sin actividad este mes</p>}
-                  {masVendidos.map(([nombre, cant]: any, i: number) => (
-                    <div key={nombre} style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 0', borderBottom:`1px solid ${c.border}` }}>
-                      <span style={{ fontSize:16, width:24 }}>{i===0?'🥇':i===1?'🥈':i===2?'🥉':'➡️'}</span>
-                      <span style={{ flex:1, fontSize:12, color:c.text }}>{nombre}</span>
-                      <span style={{ fontSize:12, fontWeight:600, color:'#FFD600' }}>{cant}x</span>
-                    </div>
-                  ))}
-                </div>
-                <div style={s.card}>
-                  <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:12 }}>🔧 Reparaciones pendientes</div>
-                  {repPendientes.length===0 && <p style={{ color:c.muted, fontSize:12 }}>Sin pendientes</p>}
-                  {repPendientes.slice(0,5).map((r: any) => (
-                    <div key={r.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 0', borderBottom:`1px solid ${c.border}`, fontSize:12 }}>
-                      <span style={{ color:c.text }}>{r.cliente_nombre} — {r.modelo_celular}</span>
-                      <span style={{ ...estadoColor(r.estado), padding:'2px 8px', borderRadius:50, fontSize:10 }}>{r.estado}</span>
-                    </div>
-                  ))}
-                </div>
+              <div style={s.card}>
+                <div style={{ fontSize:13, fontWeight:700, color:c.text, marginBottom:12, fontFamily:'var(--font-sora),sans-serif' }}>Reparaciones pendientes</div>
+                {repPendientes.length===0 && <p style={{ color:c.muted, fontSize:12 }}>Sin pendientes</p>}
+                {repPendientes.slice(0,5).map((r: any) => (
+                  <div key={r.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 0', borderBottom:`1px solid ${c.border}`, fontSize:12 }}>
+                    <span style={{ color:c.text }}>{r.cliente_nombre} — {r.modelo_celular}</span>
+                    <span style={{ ...estadoColor(r.estado), padding:'2px 8px', borderRadius:50, fontSize:10 }}>{r.estado}</span>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -831,7 +884,7 @@ const [montado, setMontado] = useState(false)
               {/* PANEL CARRITO */}
               <div style={{ width:300, minWidth:300, background:c.card, border:`1px solid ${c.border}`, borderRadius:16, display:'flex', flexDirection:'column', overflow:'hidden' }}>
                 <div style={{ padding:'14px 16px', borderBottom:`1px solid ${c.border}`, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                  <span style={{ fontWeight:700, fontSize:14, color:c.text }}>🛒 Carrito ({carrito.length})</span>
+                  <span style={{ fontWeight:700, fontSize:14, color:c.text }}>Carrito ({carrito.length})</span>
                   {carrito.length > 0 && <button style={{ ...s.btnRed, padding:'3px 10px', fontSize:11 }} onClick={limpiarCarrito}>Vaciar</button>}
                 </div>
                 <div style={{ flex:1, overflowY:'auto', padding:'10px 12px' }}>
@@ -922,7 +975,7 @@ const [montado, setMontado] = useState(false)
                       <div style={{ display:'flex', justifyContent:'space-between', fontSize:16, fontWeight:700, color:'#5BC4F5', borderTop:`1px solid ${c.border}`, paddingTop:6, marginTop:4 }}><span>TOTAL</span><span>{formatGs(carritoTotal)}</span></div>
                     </div>
                     <button style={{ ...s.btnYellow, width:'100%', justifyContent:'center', padding:'12px', fontSize:14 }} onClick={confirmarVentaCarrito}>
-                      ✅ Confirmar venta
+                       Confirmar venta
                     </button>
                   </div>
                 )}
@@ -934,10 +987,10 @@ const [montado, setMontado] = useState(false)
           {seccion==='historial' && (
             <div>
               <div style={s.grid4}>
-                <StatCard label="Caja del día" value={formatGs(balanceHoy)} color="#00D97E" emoji="💵" />
-                <StatCard label={`Balance ${mesActual}`} value={formatGs(balanceMes)} color="#5BC4F5" emoji="📆" />
-                <StatCard label="Ventas hoy" value={ventasHoy.length} color="#FFD600" emoji="🛍" />
-                <StatCard label="Ventas mes" value={ventasMes.length} color="#6B8AFF" emoji="📊" />
+              <StatCard label="Caja del día" value={formatGs(balanceHoy)} color="#059669" icon={DollarSign} />
+              <StatCard label={`Balance ${mesActual}`} value={formatGs(balanceMes)} color="#0066FF" icon={TrendingUp} />
+              <StatCard label="Ventas hoy" value={ventasHoy.length} color="#0F172A" icon={ShoppingCart} />
+              <StatCard label="Ventas mes" value={ventasMes.length} color="#0066FF" icon={BarChart3} />
               </div>
               <div style={s.card}>
                 <table style={s.table}>
@@ -979,7 +1032,7 @@ const [montado, setMontado] = useState(false)
                   ? <div style={{ ...s.card, textAlign:'center', color:c.muted, padding:40 }}>Sin productos</div>
                   : Object.entries(productosAgrupados).map(([cat, prods]: any) => (
                     <div key={cat} style={s.card}>
-                      <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:12 }}>📁 {cat} ({prods.length})</div>
+                      <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:12 }}> {cat} ({prods.length})</div>
                       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))', gap:10 }}>
                         {prods.map((p: any) => <ProductoCardStock key={p.id} p={p} />)}
                       </div>
@@ -1000,14 +1053,14 @@ const [montado, setMontado] = useState(false)
           {seccion==='cuotas' && (
             <div>
               <div style={s.grid4}>
-                <StatCard label="Con deuda" value={ventasConDeuda.length} color="#FF4B6E" emoji="💳" />
-                <StatCard label="Total adeudado" value={formatGs(totalDeuda)} color="#FFD600" emoji="💰" />
-                <StatCard label="Pagadas completas" value={ventas.filter((v: any) => v.metodo_pago==='Cuotas'&&v.estado_pago==='Pagado').length} color="#00D97E" emoji="✅" />
-                <StatCard label="Total en cuotas" value={ventas.filter((v: any) => v.metodo_pago==='Cuotas').length} color="#5BC4F5" emoji="📋" />
+              <StatCard label="Con deuda" value={ventasConDeuda.length} color="#EF4444" icon={CreditCard} />
+              <StatCard label="Total adeudado" value={formatGs(totalDeuda)} color="#0F172A" icon={DollarSign} />
+              <StatCard label="Pagadas completas" value={ventas.filter((v: any) => v.metodo_pago==='Cuotas'&&v.estado_pago==='Pagado').length} color="#059669" icon={CheckCircle2} />
+              <StatCard label="Total en cuotas" value={ventas.filter((v: any) => v.metodo_pago==='Cuotas').length} color="#0066FF" icon={ClipboardList} />
               </div>
               {ventasConDeuda.length===0 ? (
                 <div style={{ ...s.card, textAlign:'center', padding:40 }}>
-                  <div style={{ fontSize:40, marginBottom:12 }}>✅</div>
+                  <div style={{ fontSize:40, marginBottom:12 }}>Sin deudas pendientes</div>
                   <div style={{ fontSize:16, fontWeight:600, color:c.text }}>¡Sin deudas pendientes!</div>
                 </div>
               ) : ventasConDeuda.map((v: any) => {
@@ -1016,7 +1069,9 @@ const [montado, setMontado] = useState(false)
                 return (
                   <div key={v.id} style={s.card}>
                     <div style={{ display:'flex', alignItems:'flex-start', gap:14 }}>
-                      <div style={{ fontSize:22, width:44, height:44, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(255,75,110,0.15)', flexShrink:0 }}>💳</div>
+                    <div style={{ width:44, height:44, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,102,255,0.1)', color:'#0066FF', flexShrink:0 }}>
+                        <CreditCard size={20} strokeWidth={1.9} />
+                      </div>
                       <div style={{ flex:1 }}>
                         <div style={{ fontWeight:600, fontSize:14, color:c.text }}>{v.cliente_nombre||'Cliente'}</div>
                         <div style={{ fontSize:12, color:c.muted, marginTop:2 }}>{v.nombre_producto||'Producto'} · Total: {formatGs(v.total)}</div>
@@ -1039,12 +1094,12 @@ const [montado, setMontado] = useState(false)
                       <div style={{ textAlign:'right', flexShrink:0, display:'flex', flexDirection:'column', gap:6 }}>
                         <div style={{ fontSize:11, color:c.muted }}>Saldo restante</div>
                         <div style={{ fontSize:18, fontWeight:700, color:'#FF4B6E' }}>{formatGs(v.saldo_pendiente||0)}</div>
-                        <button style={s.btnGreen} onClick={() => { setVentaSeleccionada(v); setTipoModal('pago'); setShowModal(true) }}>💰 Pago</button>
+                        <button style={s.btnGreen} onClick={() => { setVentaSeleccionada(v); setTipoModal('pago'); setShowModal(true) }}>Pago</button>
                         <button style={s.btnBlue} onClick={() => {
                           setEditandoDeuda(v)
                           setFormEditDeuda({ cliente_nombre:v.cliente_nombre||'', nombre_producto:v.nombre_producto||'', saldo_pendiente:String(v.saldo_pendiente||0), estado_pago:v.estado_pago||'Pendiente' })
                           setTipoModal('editDeuda'); setShowModal(true)
-                        }}>✏️ Editar</button>
+                        }}>Editar</button>
                         <button style={s.btnRed} onClick={() => eliminarDeuda(v.id)}>🗑 Borrar</button>
                       </div>
                     </div>
@@ -1059,10 +1114,12 @@ const [montado, setMontado] = useState(false)
             <div>
               {reparaciones.map((r: any) => (
                 <div key={r.id} style={{ ...s.card, display:'flex', alignItems:'center', gap:14 }}>
-                  <div style={{ fontSize:22, width:42, height:42, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(26,58,255,0.15)', flexShrink:0 }}>📱</div>
-                  <div style={{ flex:1 }}>
-                    <div style={{ fontWeight:500, fontSize:13, color:c.text }}>{r.cliente_nombre} — {r.cliente_telefono}</div>
-                    {r.cliente_direccion && <div style={{ fontSize:11, color:c.muted }}>📍 {r.cliente_direccion}</div>}
+                <div style={{ width:42, height:42, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,102,255,0.1)', color:'#0066FF', flexShrink:0 }}>
+                  <Smartphone size={20} strokeWidth={1.9} />
+                </div>
+                <div style={{ flex:1 }}>
+                  <div style={{ fontWeight:600, fontSize:13, color:c.text }}>{r.cliente_nombre} — {r.cliente_telefono}</div>
+                  {r.cliente_direccion && <div style={{ fontSize:11, color:c.muted }}>{r.cliente_direccion}</div>}
                     <div style={{ fontSize:11, color:c.muted }}>{r.modelo_celular}</div>
                     <div style={{ fontSize:12, color:'#5BC4F5', marginTop:2 }}>{r.problema_reportado}</div>
                     {r.costo_estimado && <div style={{ fontSize:12, color:'#FFD600', marginTop:2 }}>Costo: {formatGs(r.costo_estimado)}</div>}
@@ -1077,8 +1134,8 @@ const [montado, setMontado] = useState(false)
                       <option>En reparación</option><option>Terminado</option><option>Entregado</option>
                     </select>
                     <div style={{ display:'flex', gap:6 }}>
-                      <button style={s.btnBlue} onClick={() => setTicketRep(r)}>📋 Orden</button>
-                      <button style={s.btnRed} onClick={() => eliminarReparacion(r.id)}>🗑</button>
+                      <button style={s.btnBlue} onClick={() => setTicketRep(r)}>Orden</button>
+                      <button style={s.btnRed} onClick={() => eliminarReparacion(r.id)}>Borrar</button>
                     </div>
                   </div>
                 </div>
@@ -1098,8 +1155,8 @@ const [montado, setMontado] = useState(false)
                     <div style={{ flex:1 }}><div style={{ fontWeight:500, fontSize:13, color:c.text }}>{cl.nombre} {cl.apellido}</div><div style={{ fontSize:11, color:c.muted }}>{cl.ciudad}</div></div>
                     <button style={{ ...s.btnRed, padding:'3px 8px' }} onClick={() => eliminarCliente(cl.id)}>🗑</button>
                   </div>
-                  {cl.telefono && <div style={{ fontSize:12, color:c.muted, marginBottom:4 }}>📞 {cl.telefono}</div>}
-                  {cl.whatsapp && <a href={`https://wa.me/595${cl.whatsapp.replace(/\D/g,'').replace(/^0/,'')}`} target="_blank" rel="noopener noreferrer" style={{ fontSize:12, color:'#00D97E', textDecoration:'none' }}>💬 WhatsApp</a>}
+                  {cl.telefono && <div style={{ fontSize:12, color:c.muted, marginBottom:4 }}>Tel: {cl.telefono}</div>}
+                  {cl.whatsapp && <a href={`https://wa.me/595${cl.whatsapp.replace(/\D/g,'').replace(/^0/,'')}`} target="_blank" rel="noopener noreferrer" style={{ fontSize:12, color:'#00D97E', textDecoration:'none' }}> WhatsApp</a>}
                 </div>
               ))}
             </div>
@@ -1109,16 +1166,16 @@ const [montado, setMontado] = useState(false)
           {seccion==='gastos' && (
             <div>
               <div style={s.grid4}>
-                <StatCard label="Gastos operativos" value={formatGs(totalGastosMes)} color="#FF4B6E" emoji="💸" />
-                <StatCard label="Inversiones mes" value={formatGs(totalInversionesMes)} color="#FFD600" emoji="💼" />
-                <StatCard label="Ingresos mes" value={formatGs(balanceMes)} color="#00D97E" emoji="📈" />
-                <StatCard label="Ganancia neta" value={formatGs(gananciaNeta)} color={gananciaNeta>=0?'#00D97E':'#FF4B6E'} emoji="💎" />
+              <StatCard label="Gastos operativos" value={formatGs(totalGastosMes)} color="#EF4444" icon={Wallet} />
+              <StatCard label="Inversiones mes" value={formatGs(totalInversionesMes)} color="#0F172A" icon={Package} />
+              <StatCard label="Ingresos mes" value={formatGs(balanceMes)} color="#059669" icon={TrendingUp} />
+              <StatCard label="Ganancia neta" value={formatGs(gananciaNeta)} color={gananciaNeta>=0?'#059669':'#EF4444'} icon={CheckCircle2} />
               </div>
               <div style={{ display:'flex', gap:0, marginBottom:14, background:c.card2, borderRadius:12, padding:4, width:'fit-content' }}>
                 {['todos','Gasto','Inversión'].map(t => (
                   <button key={t} onClick={() => setCategoriaFiltro(t)}
                     style={{ padding:'6px 16px', borderRadius:9, border:'none', cursor:'pointer', fontSize:13, background:categoriaFiltro===t?'#1A3AFF':'transparent', color:categoriaFiltro===t?'#fff':c.muted, fontWeight:categoriaFiltro===t?600:400 }}>
-                    {t==='todos'?'Todos':t==='Gasto'?'💸 Gastos':'💼 Inversiones'}
+                    {t==='todos'?'Todos':t==='Gasto'?' Gastos':' Inversiones'}
                   </button>
                 ))}
               </div>
@@ -1132,7 +1189,7 @@ const [montado, setMontado] = useState(false)
                         <td style={{ ...s.td, fontSize:11, color:c.muted }}>{formatFecha(g.fecha)}</td>
                         <td style={{ ...s.td, fontWeight:500 }}>{g.descripcion}</td>
                         <td style={s.td}><span style={{ background:'rgba(255,75,110,0.1)', color:'#FF4B6E', padding:'2px 8px', borderRadius:50, fontSize:11 }}>{g.categoria}</span></td>
-                        <td style={s.td}><span style={{ background:g.tipo==='Inversión'?'rgba(255,214,0,0.15)':'rgba(255,75,110,0.1)', color:g.tipo==='Inversión'?'#FFD600':'#FF4B6E', padding:'2px 8px', borderRadius:50, fontSize:11 }}>{g.tipo==='Inversión'?'💼 Inversión':'💸 Gasto'}</span></td>
+                        <td style={s.td}><span style={{ background:g.tipo==='Inversión'?'rgba(255,214,0,0.15)':'rgba(255,75,110,0.1)', color:g.tipo==='Inversión'?'#FFD600':'#FF4B6E', padding:'2px 8px', borderRadius:50, fontSize:11 }}>{g.tipo==='Inversión'?' Inversión':' Gasto'}</span></td>
                         <td style={{ ...s.td, color:g.tipo==='Inversión'?'#FFD600':'#FF4B6E', fontWeight:600 }}>{formatGs(g.monto)}</td>
                         <td style={s.td}><button style={s.btnRed} onClick={() => eliminarGasto(g.id)}>🗑</button></td>
                       </tr>
@@ -1162,13 +1219,13 @@ const [montado, setMontado] = useState(false)
                 </div>
               </div>
               <div style={s.grid4}>
-                <StatCard label="Ventas hoy" value={ventasHoy.length} color="#5BC4F5" emoji="🛍" />
-                <StatCard label="Ingresos brutos" value={formatGs(ingresosBrutoHoy)} color="#00D97E" emoji="💰" />
-                <StatCard label="Gastos hoy" value={formatGs(totalGastosHoy)} color="#FF4B6E" emoji="💸" />
-                <StatCard label="Caja neta" value={formatGs(balanceHoy)} color="#FFD600" emoji="🏦" />
+              <StatCard label="Ventas hoy" value={ventasHoy.length} color="#0066FF" icon={ShoppingCart} />
+              <StatCard label="Ingresos brutos" value={formatGs(ingresosBrutoHoy)} color="#059669" icon={DollarSign} />
+              <StatCard label="Gastos hoy" value={formatGs(totalGastosHoy)} color="#EF4444" icon={Wallet} />
+              <StatCard label="Caja neta" value={formatGs(balanceHoy)} color="#0F172A" icon={Landmark} />
               </div>
               <div style={s.card}>
-                <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:12 }}>📋 Historial de caja</div>
+                <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:12 }}> Historial de caja</div>
                 <table style={s.table}>
                   <thead><tr>{['Fecha','Tipo','Empleado','Monto inicial','Hora','Obs'].map(h => <th key={h} style={s.th}>{h}</th>)}</tr></thead>
                   <tbody>
@@ -1176,7 +1233,7 @@ const [montado, setMontado] = useState(false)
                     {cajaRegistros.map((cj: any) => (
                       <tr key={cj.id}>
                         <td style={{ ...s.td, fontSize:11, color:c.muted }}>{formatFecha(cj.fecha)}</td>
-                        <td style={s.td}><span style={{ background:cj.tipo==='apertura'?'rgba(0,217,126,0.12)':'rgba(255,75,110,0.12)', color:cj.tipo==='apertura'?'#00D97E':'#FF4B6E', padding:'2px 8px', borderRadius:50, fontSize:11 }}>{cj.tipo==='apertura'?'🟢 Apertura':'🔴 Cierre'}</span></td>
+                        <td style={s.td}><span style={{ background:cj.tipo==='apertura'?'rgba(0,217,126,0.12)':'rgba(255,75,110,0.12)', color:cj.tipo==='apertura'?'#00D97E':'#FF4B6E', padding:'2px 8px', borderRadius:50, fontSize:11 }}>{cj.tipo==='apertura'?' Apertura':' Cierre'}</span></td>
                         <td style={{ ...s.td, fontWeight:500 }}>{cj.empleado}</td>
                         <td style={s.td}>{cj.monto_inicial>0?formatGs(cj.monto_inicial):'—'}</td>
                         <td style={{ ...s.td, fontSize:11, color:c.muted }}>{formatHora(cj.created_at)}</td>
@@ -1193,14 +1250,14 @@ const [montado, setMontado] = useState(false)
           {seccion==='balance' && (
             <div>
               <div style={{ ...s.card, display:'flex', alignItems:'center', gap:16, flexWrap:'wrap', marginBottom:16 }}>
-                <div style={{ fontSize:13, fontWeight:600, color:c.text }}>📊 Período:</div>
+                <div style={{ fontSize:13, fontWeight:600, color:c.text }}> Período:</div>
                 <select style={{ ...s.input, marginBottom:0, width:'auto', padding:'7px 14px' }} value={mesBalance} onChange={e => setMesBalance(Number(e.target.value))}>
                   {MESES.map((m, i) => <option key={i} value={i}>{m}</option>)}
                 </select>
                 <select style={{ ...s.input, marginBottom:0, width:'auto', padding:'7px 14px' }} value={anioBalance} onChange={e => setAnioBalance(Number(e.target.value))}>
                   {[2024,2025,2026,2027].map(a => <option key={a} value={a}>{a}</option>)}
                 </select>
-                <button style={s.btnYellow} onClick={() => window.print()}>🖨 Imprimir</button>
+                <button style={s.btnYellow} onClick={() => window.print()}> Imprimir</button>
               </div>
               <div className="print-area" style={{ border:`2px solid ${c.border}`, borderRadius:16, overflow:'hidden' }}>
                 <PaginaBalance />
@@ -1212,7 +1269,7 @@ const [montado, setMontado] = useState(false)
           {seccion==='categorias' && (
             <div>
               <div style={s.card}>
-                <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:14 }}>➕ Crear nueva categoría</div>
+                <div style={{ fontSize:13, fontWeight:600, color:c.text, marginBottom:14 }}> Crear nueva categoría</div>
                 <div style={{ display:'flex', gap:10 }}>
                   <input style={{ ...s.input, marginBottom:0, flex:1 }} placeholder="Ej: Fundas, Cables..." value={nuevaCategoria} onChange={e => setNuevaCategoria(e.target.value)} onKeyDown={e => e.key==='Enter' && agregarCategoria()} />
                   <button style={s.btnYellow} onClick={agregarCategoria}>Agregar</button>
@@ -1233,9 +1290,9 @@ const [montado, setMontado] = useState(false)
                         </>
                       ) : (
                         <>
-                          <span style={{ fontSize:14, fontWeight:600, color:c.text, flex:1 }}>📁 {cat.nombre} <span style={{ fontSize:12, color:c.muted, fontWeight:400 }}>({prodsEnCat.length})</span></span>
-                          <button style={s.btnBlue} onClick={() => { setEditandoCategoria(cat.id); setNombreCatEdit(cat.nombre) }}>✏️ Editar</button>
-                          <button style={s.btnRed} onClick={() => eliminarCategoria(cat.id)}>🗑</button>
+                          <span style={{ fontSize:14, fontWeight:600, color:c.text, flex:1 }}> {cat.nombre} <span style={{ fontSize:12, color:c.muted, fontWeight:400 }}>({prodsEnCat.length})</span></span>
+                          <button style={s.btnBlue} onClick={() => { setEditandoCategoria(cat.id); setNombreCatEdit(cat.nombre) }}> Editar</button>
+                          <button style={s.btnRed} onClick={() => eliminarCategoria(cat.id)}>Borrar</button>
                         </>
                       )}
                     </div>
@@ -1250,8 +1307,8 @@ const [montado, setMontado] = useState(false)
                             </div>
                             <select value={cat.nombre} onChange={e => moverProductoCategoria(p.id, e.target.value)}
                               style={{ background:c.input, border:`1px solid ${c.border}`, borderRadius:6, padding:'3px 6px', color:c.muted, fontSize:10, cursor:'pointer', maxWidth:90 }}>
-                              <option value={cat.nombre}>📁 {cat.nombre}</option>
-                              {categorias.filter((cc: any) => cc.id!==cat.id).map((cc: any) => <option key={cc.id} value={cc.nombre}>→ {cc.nombre}</option>)}
+                              <option value={cat.nombre}>{cat.nombre}</option>
+                              {categorias.filter((cc: any) => cc.id!==cat.id).map((cc: any) => <option key={cc.id} value={cc.nombre}>{cc.nombre}</option>)}
                             </select>
                           </div>
                         ))}
@@ -1270,6 +1327,62 @@ const [montado, setMontado] = useState(false)
                   </div>
                 )
               })}
+            </div>
+          )}
+
+          {/* PLANTILLA DE TICKET */}
+          {seccion==='plantilla' && (
+            <div style={s.grid2}>
+              <div style={s.card}>
+                <div style={{ fontSize:14, fontWeight:700, fontFamily:'var(--font-sora),sans-serif', marginBottom:12 }}>Editor de plantilla (58 mm)</div>
+                <Label text="Encabezado" />
+                <input style={s.input} value={configTicket.encabezado || ''} onChange={e => setConfigTicket({ ...configTicket, encabezado:e.target.value })} />
+                <Label text="Subtítulo" />
+                <input style={s.input} value={configTicket.subtitulo || ''} onChange={e => setConfigTicket({ ...configTicket, subtitulo:e.target.value })} />
+                <Label text="Dirección y contacto" />
+                <input style={s.input} placeholder="Dirección" value={configTicket.direccion || ''} onChange={e => setConfigTicket({ ...configTicket, direccion:e.target.value })} />
+                <input style={s.input} placeholder="Teléfono" value={configTicket.telefono || ''} onChange={e => setConfigTicket({ ...configTicket, telefono:e.target.value })} />
+                <input style={s.input} placeholder="Instagram (sin @)" value={configTicket.instagram || ''} onChange={e => setConfigTicket({ ...configTicket, instagram:e.target.value })} />
+                <Label text="Frase de agradecimiento" />
+                <input style={s.input} value={configTicket.frase_agradecimiento || ''} onChange={e => setConfigTicket({ ...configTicket, frase_agradecimiento:e.target.value })} />
+                <Label text="Frase de temporada (Navidad, Día de la Madre...)" />
+                <input style={s.input} placeholder="Ej: ¡Felices fiestas!" value={configTicket.frase_temporada || ''} onChange={e => setConfigTicket({ ...configTicket, frase_temporada:e.target.value })} />
+                <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, marginBottom:12, cursor:'pointer' }}>
+                  <input type="checkbox" checked={Boolean(configTicket.temporada_activa)} onChange={e => setConfigTicket({ ...configTicket, temporada_activa:e.target.checked })} />
+                  Activar frase de temporada en el ticket
+                </label>
+                <Label text="Términos de venta (bloque corto)" />
+                <textarea style={{ ...s.input, minHeight:64 }} value={configTicket.terminos_venta || ''} onChange={e => setConfigTicket({ ...configTicket, terminos_venta:e.target.value })} />
+                <Label text="Términos de servicio técnico (bloque corto)" />
+                <textarea style={{ ...s.input, minHeight:74 }} value={configTicket.terminos_servicio || ''} onChange={e => setConfigTicket({ ...configTicket, terminos_servicio:e.target.value })} />
+                <button style={{ ...s.btnYellow, width:'100%', justifyContent:'center', padding:'11px' }} onClick={guardarConfigTicket} disabled={guardandoTicket}>
+                  {guardandoTicket ? 'Guardando...' : 'Guardar en Supabase'}
+                </button>
+              </div>
+              <div style={s.card}>
+                <div style={{ fontSize:14, fontWeight:700, fontFamily:'var(--font-sora),sans-serif', marginBottom:12 }}>Vista previa térmica (58 mm)</div>
+                <div style={{ background:'#fff', color:'#000', width:220, margin:'0 auto', padding:12, border:'1px solid #cbd5e1', fontFamily:'monospace', fontWeight:700, fontSize:11, lineHeight:1.35 }}>
+                  <div style={{ textAlign:'center', borderBottom:'1px dashed #000', paddingBottom:6, marginBottom:6 }}>
+                    <div style={{ fontSize:14 }}>{configTicket.encabezado || 'NERY CELL'}</div>
+                    <div>{configTicket.subtitulo}</div>
+                    <div>{configTicket.direccion}</div>
+                    <div>Tel: {configTicket.telefono}</div>
+                  </div>
+                  <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6 }}>
+                    <span>ITEM x1</span>
+                    <span>Gs. 50.000</span>
+                  </div>
+                  <div style={{ borderTop:'2px solid #000', paddingTop:4, marginBottom:6, display:'flex', justifyContent:'space-between', fontSize:13 }}>
+                    <span>TOTAL</span>
+                    <span>Gs. 50.000</span>
+                  </div>
+                  {configTicket.temporada_activa && configTicket.frase_temporada && (
+                    <div style={{ textAlign:'center', marginBottom:6 }}>*** {configTicket.frase_temporada} ***</div>
+                  )}
+                  <div style={{ textAlign:'center', marginBottom:4 }}>{configTicket.frase_agradecimiento}</div>
+                  <div style={{ fontSize:10, borderTop:'1px dashed #000', paddingTop:4 }}>{configTicket.terminos_venta}</div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1492,11 +1605,11 @@ const [montado, setMontado] = useState(false)
         <div style={s.overlay} onClick={() => setTicketVenta(null)}>
           <div className="print-area" onClick={e => e.stopPropagation()}
             style={{ background:'#fff', borderRadius:12, padding:'20px', width:'100%', maxWidth:340, color:'#000' }}>
-            <div style={{ textAlign:'center', marginBottom:12, borderBottom:'2px solid #000', paddingBottom:10 }}>
-              <div style={{ fontSize:20, fontWeight:900, letterSpacing:2, fontFamily:'monospace' }}>NERY CELL</div>
-              <div style={{ fontSize:12, fontWeight:600 }}>Tecnología · Accesorios · Reparaciones</div>
-              <div style={{ fontSize:11 }}>Quiindy, Paraguarí</div>
-              <div style={{ fontSize:11, fontWeight:700 }}>Tel: {CONTACTO.tel}</div>
+            <div style={{ textAlign:'center', marginBottom:10, borderBottom:'2px solid #000', paddingBottom:8, fontFamily:'monospace', fontWeight:700 }}>
+              <div style={{ fontSize:16, letterSpacing:1 }}>{configTicket.encabezado || 'NERY CELL'}</div>
+              <div style={{ fontSize:11 }}>{configTicket.subtitulo || 'Tecnología · Accesorios · Reparaciones'}</div>
+              <div style={{ fontSize:11 }}>{configTicket.direccion || 'Quiindy, Paraguarí'}</div>
+              <div style={{ fontSize:11 }}>Tel: {configTicket.telefono || CONTACTO.tel}</div>
             </div>
             <div style={{ textAlign:'center', fontSize:11, marginBottom:10, borderBottom:'1px dashed #000', paddingBottom:8 }}>
               <div style={{ fontWeight:700, fontSize:13 }}>COMPROBANTE DE VENTA</div>
@@ -1556,9 +1669,16 @@ const [montado, setMontado] = useState(false)
               <span style={{ fontSize:16, fontWeight:900 }}>TOTAL</span>
               <span style={{ fontSize:24, fontWeight:900 }}>{formatGs(ticketVenta.total)}</span>
             </div>
-            <div style={{ textAlign:'center', fontSize:12, marginBottom:4, fontWeight:700 }}>¡Gracias por su compra!</div>
-            <div style={{ textAlign:'center', fontSize:11, marginBottom:10, lineHeight:1.5 }}>
-              Cambios hasta 48 hs con comprobante.<br />Producto y envoltorio en perfecto estado.
+            {configTicket.temporada_activa && configTicket.frase_temporada && (
+              <div style={{ textAlign:'center', fontSize:11, marginBottom:4, fontFamily:'monospace', fontWeight:900 }}>
+                {configTicket.frase_temporada}
+              </div>
+            )}
+            <div style={{ textAlign:'center', fontSize:12, marginBottom:4, fontFamily:'monospace', fontWeight:900 }}>
+              {configTicket.frase_agradecimiento || '¡Gracias por su compra!'}
+            </div>
+            <div style={{ textAlign:'center', fontSize:10, marginBottom:10, lineHeight:1.35, fontFamily:'monospace', fontWeight:700 }}>
+              {configTicket.terminos_venta}
             </div>
             <div style={{ borderTop:'1px dashed #000', paddingTop:8, textAlign:'center', fontSize:11 }}>
               <div style={{ fontWeight:700 }}>Tel: {CONTACTO.tel}</div>
