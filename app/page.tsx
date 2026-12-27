@@ -323,7 +323,7 @@ const [montado, setMontado] = useState(false)
     const { data, error } = await supabase.from('reparaciones').insert(insertData).select().single()
     if (error) { alert('Error: ' + error.message); return }
     setShowModal(false)
-    setFormReparacion({ cliente_nombre:'', cliente_telefono:'', cliente_direccion:'', modelo_celular:'', problema_reportado:'', tecnico:'Marcos', costo_estimado:'', garantia:'Sin garantía', observaciones:'' })
+    setFormReparacion({ cliente_nombre:'', cliente_telefono:'', cliente_direccion:'', modelo_celular:'', problema_reportado:'', tecnico:'Nery Peralta', costo_estimado:'', garantia:'Sin garantía', observaciones:'' })
     cargarTodo(); if (data) setTicketRep(data)
   }
 
